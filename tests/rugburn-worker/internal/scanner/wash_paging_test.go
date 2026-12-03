@@ -258,4 +258,3 @@ func TestWashFunderCandidatesPairsOnly(t *testing.T) {
 		t.Fatalf("limit 0 disables: %v", got)
 	}
 }
-

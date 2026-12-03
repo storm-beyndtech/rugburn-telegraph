@@ -1,0 +1,29 @@
+{
+  "source_kind": "synthetic_unit_fixture",
+  "note": "Generated addresses with constructed scan facts, NOT observed mainnet token labels. Never upload as human eval rows. Public-fact, human-reviewed mainnet acceptance fixtures remain a release gate.",
+  "cases": [
+    {"mint":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","rule":"both","expected":"LOW"},
+    {"mint":"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB","rule":"both","expected":"LOW"},
+    {"mint":"So11111111111111111111111111111111111111112","rule":"both","expected":"LOW"},
+    {"mint":"J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn","rule":"both","expected":"LOW"},
+    {"mint":"mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So","rule":"both","expected":"LOW"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofN","rule":"clean","expected":"LOW"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofP","rule":"clean","expected":"LOW"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofQ","rule":"clean","expected":"LOW"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofR","rule":"mint","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofS","rule":"mint","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofT","rule":"mint","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofU","rule":"mint","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofV","rule":"freeze","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofW","rule":"freeze","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofX","rule":"freeze","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofY","rule":"freeze","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofZ","rule":"tax","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofa","rule":"fee","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofb","rule":"lp","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofc","rule":"nontransferable","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofd","rule":"paused","expected":"HIGH"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJziofe","rule":"both","expected":"LIKELY_FRAUD"},
+    {"mint":"4uQeVj5tqViQh7yWWGStvkEG1Zmhx6uasJtWCJzioff","rule":"review","expected":"ELEVATED"}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+ "status": 200,
+ "ms": 3756,
+ "body": {
+  "miner_id": "6301",
+  "miner_name": "Paydate Treasury Intelligence",
+  "endpoint": "/liquidity",
+  "result": {
+   "liquidity_usd": 1765.85
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "liquidity_usd": "ok"
+  },
+  "input": {
+   "pool": "9HhifidaiLgfFdM9UJNSgzSUyEbZqMy1YPtPprAQpGtH",
+   "chain": "solana"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 318,
+  "timestamp": "2026-12-03T16:01:03.472406744Z",
+  "reasoning": "Intent: miner paydate-solana-pool-depth given by the caller\nMiner: The user is asking for the liquidity depth of a Solana DEX pool, which directly matches the description of the /liquidity endpoint. The provided parameters 'pool' and 'chain' are required by this endpoint and are correctly populated from the user's request.",
+  "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+  "intent_version": 2,
+  "signal_hash": "0x26ab89ccc66c3b490098d129fa4c3aecf52ed5a06aca00335bdaed820b547051"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "2sFEfBgcsonyGoDtXbSatKJY4ft59ZZTcp8A4X8E9H2CvvnsESNTHdq8jKrdWQnCqGrhnEoTEpFd4qa5aChtQ3Mp",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweDcxODAwYjc5ODhkNjc2OTk4NjQzNWYzOTk3OWZiNDY0MDA2NTE5YWJiZTFmOTI0MTJlZWU5ODIxOWI3NmM0YmIiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjMwMSIsImludGVudCI6IkxJUVVJRElUWV9ERVBUSF9WRVJJRllfR0VORVJBTCIsImFtb3VudF91dXNkYyI6IjEwMDAwIiwiZXBvY2hfaWQiOjAsInNldHRsZW1lbnQiOiJvbmNoYWluIiwiY2hhaW4iOiJzb2xhbmE6RXRXVFJBQlphWXE2aU1mZVlLb3VSdTE2NlZVMnhxYTEiLCJ0eF9oYXNoIjoiMnNGRWZCZ2Nzb255R29EdFhiU2F0S0pZNGZ0NTlaWlRjcDhBNFg4RTlIMkN2dm5zRVNOVEhkcThqS3JkV1FuQ3FHcmhuRW9URXBGZDRxYTVhQ2h0UTNNcCIsInRpbWVzdGFtcCI6MTc5NjMxMzY2M30="
+ }
+}

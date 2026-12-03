@@ -245,4 +245,3 @@ func TestExtractWashSwapsSkipsRouteHops(t *testing.T) {
 		t.Fatalf("hops=%d swaps=%+v", hops, swaps)
 	}
 }
-

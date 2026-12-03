@@ -1,0 +1,53 @@
+{
+ "status": 200,
+ "ms": 16227,
+ "body": {
+  "miner_id": "6149",
+  "miner_name": "Rugburn Wash Trading Detection (Solana)",
+  "endpoint": "/wash",
+  "result": {
+   "subject": "Cm4jZ64kZLWUShpaG6aJfMSqPDQr56vxQQ8eGtPzpump",
+   "verdict": "organic",
+   "wash_volume_pct": 0,
+   "signals": [
+    "swap_sample",
+    "self_round_trips",
+    "shared_funder_round_trips",
+    "low_funding_coverage",
+    "market_activity_24h"
+   ],
+   "summary": "Organic: 0.00% of 0.0715 SOL across 218 priced swaps by 218 wallets was matched self or shared-funder round trips (0 self pairs, 0 cluster pairs)."
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "subject": "ok",
+   "verdict": "ok",
+   "wash_volume_pct": "ok",
+   "signals": "ok",
+   "summary": "ok"
+  },
+  "input": {
+   "subject": "Cm4jZ64kZLWUShpaG6aJfMSqPDQr56vxQQ8eGtPzpump"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 7283,
+  "timestamp": "2026-12-03T15:59:22.311632769Z",
+  "reasoning": "Intent: miner rugburn-wash-trading given by the caller\nMiner: The user is asking for wash trading detection, and the provided miner configuration has an endpoint '/wash' that specifically serves the 'WASH_TRADING_DETECTION_GENERAL' intent. The 'subject' parameter is required for this endpoint, and the user has provided the token mint address 'Cm4jZ64kZLWUShpaG6aJfMSqPDQr56vxQQ8eGtPzpump' which matches the expected format for the 'subject' parameter.",
+  "intent": "WASH_TRADING_DETECTION_GENERAL",
+  "intent_version": 1,
+  "signal_hash": "0xd8c2e2bff63663119f88dc94aeecc99d27a88259b27a5998b6f38e6b44d40ad2"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "3YLPxSo42xRbBjgSyZmrxsK5Y7fiWwX598C5qJpv7xBctZw3EJgF6JEbT2YavpDHFx6ftCRpri8i7nbigLMc8DQL",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweGRjMzdmMzZkZjcwNzc5YmYyODMyNjRmZmYyYjIzNGRhYWE0MTBiYWEyMzBhNGQ0OGQ4YjUxYjlhNWI0MzNjZDEiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjE0OSIsImludGVudCI6IldBU0hfVFJBRElOR19ERVRFQ1RJT05fR0VORVJBTCIsImFtb3VudF91dXNkYyI6IjEwMDAwIiwiZXBvY2hfaWQiOjAsInNldHRsZW1lbnQiOiJvbmNoYWluIiwiY2hhaW4iOiJzb2xhbmE6RXRXVFJBQlphWXE2aU1mZVlLb3VSdTE2NlZVMnhxYTEiLCJ0eF9oYXNoIjoiM1lMUHhTbzQyeFJiQmpnU3labXJ4c0s1WTdmaVd3WDU5OEM1cUpwdjd4QmN0WnczRUpnRjZKRWJUMllhdnBESEZ4NmZ0Q1Jwcmk4aTduYmlnTE1jOERRTCIsInRpbWVzdGFtcCI6MTc5NjMxMzU2N30="
+ }
+}

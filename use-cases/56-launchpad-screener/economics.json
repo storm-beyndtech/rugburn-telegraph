@@ -1,0 +1,29 @@
+{
+ "n": 10,
+ "revenue": 0.1,
+ "units": 2345,
+ "helius_usd": 0.011725000000000001,
+ "fly_alloc": 0.017444711544375,
+ "margin_excl_fly": 0.088275,
+ "margin_incl_fly": 0.070830288455625,
+ "lat_median": 11012.0,
+ "lat_min": 8709,
+ "lat_max": 18656,
+ "dur_wash": [
+  8486,
+  4990,
+  7283,
+  3868,
+  4214
+ ],
+ "dur_fraud": [
+  781,
+  765,
+  419,
+  434,
+  446
+ ],
+ "conclusive": "8/10",
+ "wash_conclusive": "3/5",
+ "fraud_conclusive": "5/5"
+}

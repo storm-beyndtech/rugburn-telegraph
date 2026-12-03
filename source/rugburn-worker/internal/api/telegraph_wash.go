@@ -359,19 +359,19 @@ func (s *Server) handleTelegraphWash(w http.ResponseWriter, r *http.Request) {
 		writeWashError(w, status, "unauthorized", msg)
 		return
 	}
-	finish := func(code int, errCode string) {
-		go washLogUsage(s.config, key, r, code, washNow().Sub(started), errCode)
+	finish := func(code int, errCode string, units int) {
+		go washLogUsage(s.config, key, r, code, washNow().Sub(started), errCode, units)
 	}
 	if !s.washAllow(key.ID) {
 		w.Header().Set("Retry-After", "1")
 		writeWashError(w, http.StatusTooManyRequests, "rate_limited", "per-key rate limit exceeded")
-		finish(http.StatusTooManyRequests, "rate_limited")
+		finish(http.StatusTooManyRequests, "rate_limited", 0)
 		return
 	}
 	mint, err := ValidateWashSubject(subject)
 	if err != nil {
 		writeWashError(w, http.StatusBadRequest, "unsupported_subject", err.Error())
-		finish(http.StatusBadRequest, "unsupported_subject")
+		finish(http.StatusBadRequest, "unsupported_subject", 0)
 		return
 	}
 
@@ -381,7 +381,7 @@ func (s *Server) handleTelegraphWash(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, max-age=60")
 	_ = json.NewEncoder(w).Encode(body)
-	finish(http.StatusOK, "")
+	finish(http.StatusOK, "", usageCostUnits(body))
 }
 
 // washAnswer returns a cached answer, or joins/creates the single computation
@@ -510,6 +510,12 @@ func (s *Server) washScanContextFor(ctx context.Context, mint string) washScanCo
 					sc.PoolAddress = p
 				}
 			}
+			// Keep the full control scan (authority, LP, holders) in the
+			// preflight cache. Wash only needed the pool context, but fraud
+			// and preflight need the rest, and ScanWithDedup will refuse a
+			// rescan for MinRescanIntervalSeconds (default 15 min) while the
+			// async token_scans persist may not have landed yet.
+			rememberPreflightFacts(mint, res, sc.ScannedAt, s.config.HeliusFullScanEstimatedCost)
 			st.mu.Lock()
 			st.scans[mint] = sc
 			st.mu.Unlock()
@@ -1130,15 +1136,68 @@ func latestStoredScanContext(cfg config.Config, mint string) (*washScanContext, 
 	return sc, nil
 }
 
-// logDeveloperAPIUsage mirrors the Next.js developer API's api_usage_events
-// row so this route shows up in the same usage views. Best effort.
-func logDeveloperAPIUsage(cfg config.Config, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string) {
-	logDeveloperAPIUsageFor(cfg, "/telegraph/wash", key, r, status, latency, errCode)
+// usageCostUnits is the Helius units this request consumed, for the usage ledger.
+// Cached, memory, or stale answers are 0; a missing body (errors before a
+// provider call) is also 0. Fresh wash answers use cost.budget_units; fraud
+// and preflight use the top-level cost_units field already reported on the body.
+func usageCostUnits(body map[string]interface{}) int {
+	if body == nil {
+		return 0
+	}
+	if v, ok := body["cached"].(bool); ok && v {
+		return 0
+	}
+	if v, ok := body["stale"].(bool); ok && v {
+		return 0
+	}
+	if u, ok := asCostUnits(body["cost_units"]); ok {
+		return u
+	}
+	cost, ok := body["cost"].(map[string]interface{})
+	if !ok {
+		return 0
+	}
+	u, ok := asCostUnits(cost["budget_units"])
+	if !ok {
+		return 0
+	}
+	return u
 }
 
-func logDeveloperAPIUsageFor(cfg config.Config, endpoint string, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string) {
+func asCostUnits(v interface{}) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		if n < 0 {
+			return 0, true
+		}
+		return n, true
+	case int64:
+		if n < 0 {
+			return 0, true
+		}
+		return int(n), true
+	case float64:
+		if n < 0 {
+			return 0, true
+		}
+		return int(n), true
+	default:
+		return 0, false
+	}
+}
+
+// logDeveloperAPIUsage mirrors the Next.js developer API's api_usage_events
+// row so this route shows up in the same usage views. Best effort.
+func logDeveloperAPIUsage(cfg config.Config, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string, costUnits int) {
+	logDeveloperAPIUsageFor(cfg, "/telegraph/wash", key, r, status, latency, errCode, costUnits)
+}
+
+func logDeveloperAPIUsageFor(cfg config.Config, endpoint string, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string, costUnits int) {
 	if cfg.SupabaseURL == "" || cfg.SupabaseServiceRole == "" || key == nil {
 		return
+	}
+	if costUnits < 0 {
+		costUnits = 0
 	}
 	row := map[string]interface{}{
 		"api_key_id":  key.ID,
@@ -1148,7 +1207,7 @@ func logDeveloperAPIUsageFor(cfg config.Config, endpoint string, key *washDevKey
 		"method":      r.Method,
 		"scope":       washScope,
 		"status_code": status,
-		"cost_units":  1,
+		"cost_units":  costUnits,
 		"latency_ms":  latency.Milliseconds(),
 	}
 	if ua := r.UserAgent(); ua != "" {
@@ -1294,4 +1353,3 @@ func savePersistedWashAnswer(cfg config.Config, mint string, body map[string]int
 		log.Printf("[telegraph-wash] persist answer status %d for %s", resp.StatusCode, mint)
 	}
 }
-

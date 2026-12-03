@@ -1,0 +1,50 @@
+{
+ "status": 200,
+ "ms": 15662,
+ "body": {
+  "miner_id": "6149",
+  "miner_name": "Rugburn Wash Trading Detection (Solana)",
+  "endpoint": "/wash",
+  "result": {
+   "subject": "7XsaPHkXyUcXwvJXPx8Dazk8EeSezjsyoX7ec1VLpump",
+   "verdict": "inconclusive",
+   "wash_volume_pct": null,
+   "signals": [
+    "swap_sample",
+    "market_activity_24h"
+   ],
+   "summary": "Inconclusive: only 2 priced swaps (SOL, wSOL, USDC or USDT legs) in the window; 20 needed."
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "subject": "ok",
+   "verdict": "ok",
+   "wash_volume_pct": "missing",
+   "signals": "ok",
+   "summary": "ok"
+  },
+  "input": {
+   "subject": "7XsaPHkXyUcXwvJXPx8Dazk8EeSezjsyoX7ec1VLpump"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 3868,
+  "timestamp": "2026-12-03T15:59:44.888431164Z",
+  "reasoning": "Intent: miner rugburn-wash-trading given by the caller\nMiner: The user is asking for wash trading detection, and the provided miner configuration has an endpoint '/wash' that specifically serves the WASH_TRADING_DETECTION_GENERAL intent. The 'subject' parameter, which is required for this endpoint, is provided in the user's request parameters.",
+  "intent": "WASH_TRADING_DETECTION_GENERAL",
+  "intent_version": 1,
+  "signal_hash": "0x870d1d2c33d75a04c3986461c2f5aa56f7b808a688a9ce22d0e0b205e3e22575"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "4eT4yPRMLkUotc29Q5iNyR1NRMsramDoxLD7SPc9h85xPCik2czEFioJg7dasuBEyDP8Z4uUAVNS2t7GzgNUUmen",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweGNjNWFhOGZjMjUzZWE5ZGUzYzY2MDgwZjk5ODZlODQyN2IyYzE3YmRhMGYyMGMxMmVlNjFjN2ExMDU1NTZiNjEiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjE0OSIsImludGVudCI6IldBU0hfVFJBRElOR19ERVRFQ1RJT05fR0VORVJBTCIsImFtb3VudF91dXNkYyI6IjEwMDAwIiwiZXBvY2hfaWQiOjAsInNldHRsZW1lbnQiOiJvbmNoYWluIiwiY2hhaW4iOiJzb2xhbmE6RXRXVFJBQlphWXE2aU1mZVlLb3VSdTE2NlZVMnhxYTEiLCJ0eF9oYXNoIjoiNGVUNHlQUk1Ma1VvdGMyOVE1aU55UjFOUk1zcmFtRG94TEQ3U1BjOWg4NXhQQ2lrMmN6RUZpb0pnN2Rhc3VCRXlEUDhaNHVVQVZOUzJ0N0d6Z05VVW1lbiIsInRpbWVzdGFtcCI6MTc5NjMxMzU5Mn0="
+ }
+}

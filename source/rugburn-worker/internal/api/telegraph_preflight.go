@@ -120,6 +120,8 @@ type preflightFacts struct {
 	Volume24h        float64
 	Buys24h          int
 	Sells24h         int
+	DeployerWallet   string
+	DeployerHistory  scanner.DeployerHistory
 }
 
 func (f preflightFacts) scanContext() washScanContext {
@@ -132,8 +134,8 @@ var (
 	preflightWash        = func(s *Server, ctx context.Context, mint string) map[string]interface{} {
 		return s.washAnswer(ctx, mint)
 	}
-	preflightLogUsage = func(cfg config.Config, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string) {
-		logDeveloperAPIUsageFor(cfg, preflightEndpoint, key, r, status, latency, errCode)
+	preflightLogUsage = func(cfg config.Config, key *washDevKey, r *http.Request, status int, latency time.Duration, errCode string, units int) {
+		logDeveloperAPIUsageFor(cfg, preflightEndpoint, key, r, status, latency, errCode, units)
 	}
 )
 
@@ -166,20 +168,20 @@ func (s *Server) handleTelegraphPreflight(w http.ResponseWriter, r *http.Request
 		writeWashError(w, status, "unauthorized", msg)
 		return
 	}
-	finish := func(code int, errCode string) {
-		go preflightLogUsage(s.config, key, r, code, washNow().Sub(started), errCode)
+	finish := func(code int, errCode string, units int) {
+		go preflightLogUsage(s.config, key, r, code, washNow().Sub(started), errCode, units)
 	}
 	// Own limiter per key, same rate as /telegraph/wash.
 	if !s.washAllow("preflight:" + key.ID) {
 		w.Header().Set("Retry-After", "1")
 		writeWashError(w, http.StatusTooManyRequests, "rate_limited", "per-key rate limit exceeded")
-		finish(http.StatusTooManyRequests, "rate_limited")
+		finish(http.StatusTooManyRequests, "rate_limited", 0)
 		return
 	}
 	mint, err := ValidateWashSubject(subject)
 	if err != nil {
 		writeWashError(w, http.StatusBadRequest, "unsupported_subject", err.Error())
-		finish(http.StatusBadRequest, "unsupported_subject")
+		finish(http.StatusBadRequest, "unsupported_subject", 0)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), washTotalCap)
@@ -188,7 +190,7 @@ func (s *Server) handleTelegraphPreflight(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, max-age=60")
 	_ = json.NewEncoder(w).Encode(body)
-	finish(http.StatusOK, "")
+	finish(http.StatusOK, "", usageCostUnits(body))
 }
 
 func (s *Server) preflightAnswer(ctx context.Context, mint string) map[string]interface{} {
@@ -206,24 +208,64 @@ func (s *Server) preflightAnswer(ctx context.Context, mint string) map[string]in
 // scan under 24 h. It never blocks past the wash reserve, and a fresh scan's
 // pool context is handed to the wash check so it does not scan again.
 func (s *Server) preflightScanFacts(ctx context.Context, mint string) preflightFacts {
-	now := washNow()
+	return s.preflightScanFactsFor(ctx, mint, washBudgetAllowed, washRecordUsage)
+}
+
+// Separate admission/accounting lets fraud reuse scan facts without charging
+// its fresh scans to the wash feature. Existing preflight behavior is unchanged.
+func usableControlScan(f preflightFacts) bool {
+	return f.Authority != nil && f.Source != "" && f.Source != "none"
+}
+
+func rememberPreflightFacts(mint string, res *scanner.TokenResult, at time.Time, cost int) preflightFacts {
+	f := preflightFactsFromResult(res, at)
+	f.ScanCostUnits = cost
 	preflightCache.Lock()
-	if f, ok := preflightCache.facts[mint]; ok && now.Sub(f.ScannedAt) <= washFreshScanMaxAge {
-		preflightCache.Unlock()
+	defer preflightCache.Unlock()
+	if preflightCache.facts == nil {
+		preflightCache.facts = map[string]preflightFacts{}
+	}
+	preflightCache.facts[mint] = f
+	if len(preflightCache.facts) > 5000 {
+		for k, v := range preflightCache.facts {
+			if washNow().Sub(v.ScannedAt) > washFreshScanMaxAge {
+				delete(preflightCache.facts, k)
+			}
+		}
+	}
+	return f
+}
+
+func cachedControlFacts(mint string, maxAge time.Duration) (preflightFacts, bool) {
+	preflightCache.Lock()
+	defer preflightCache.Unlock()
+	f, ok := preflightCache.facts[mint]
+	if !ok || !usableControlScan(f) || washNow().Sub(f.ScannedAt) > maxAge {
+		return preflightFacts{}, false
+	}
+	return f, true
+}
+
+func (s *Server) preflightScanFactsFor(ctx context.Context, mint string, allowed func(config.Config, int) (bool, string), record func(config.Config, string, int, map[string]interface{})) preflightFacts {
+	now := washNow()
+	if f, ok := cachedControlFacts(mint, washFreshScanMaxAge); ok {
 		f.Source, f.ScanCostUnits = "memory", 0
 		return f
 	}
-	preflightCache.Unlock()
 
 	stored, _ := preflightLatestFacts(s.config, mint)
-	if stored != nil && now.Sub(stored.ScannedAt) <= washFreshScanMaxAge {
+	if stored != nil && usableControlScan(*stored) && now.Sub(stored.ScannedAt) <= washFreshScanMaxAge {
 		return *stored
 	}
 	fallback := func() preflightFacts {
-		if latest, _ := preflightLatestFacts(s.config, mint); latest != nil && washNow().Sub(latest.ScannedAt) <= washStaleScanMaxAge {
+		if f, ok := cachedControlFacts(mint, washStaleScanMaxAge); ok {
+			f.Source, f.ScanCostUnits = "memory", 0
+			return f
+		}
+		if latest, _ := preflightLatestFacts(s.config, mint); latest != nil && usableControlScan(*latest) && washNow().Sub(latest.ScannedAt) <= washStaleScanMaxAge {
 			return *latest
 		}
-		if stored != nil && washNow().Sub(stored.ScannedAt) <= washStaleScanMaxAge {
+		if stored != nil && usableControlScan(*stored) && washNow().Sub(stored.ScannedAt) <= washStaleScanMaxAge {
 			return *stored
 		}
 		return preflightFacts{Source: "none"}
@@ -244,12 +286,16 @@ func (s *Server) preflightScanFacts(ctx context.Context, mint string) preflightF
 				return fallback()
 			case <-ticker.C:
 				if _, still, _ := washScanInfo(mint); !still {
+					if f, ok := cachedControlFacts(mint, washFreshScanMaxAge); ok {
+						f.Source, f.ScanCostUnits = "memory", 0
+						return f
+					}
 					return fallback()
 				}
 			}
 		}
 	}
-	if allowed, _ := washBudgetAllowed(s.config, s.config.HeliusFullScanEstimatedCost); !allowed {
+	if ok, _ := allowed(s.config, s.config.HeliusFullScanEstimatedCost); !ok {
 		return fallback()
 	}
 	done := make(chan *scanner.TokenResult, 1)
@@ -259,20 +305,9 @@ func (s *Server) preflightScanFacts(ctx context.Context, mint string) preflightF
 			done <- nil
 			return
 		}
-		washRecordUsage(s.config, "scan", s.config.HeliusFullScanEstimatedCost, map[string]interface{}{"address": mint, "scan_source": "telegraph_preflight", "rpc_calls_used": res.RPCCallsUsed})
+		record(s.config, "scan", s.config.HeliusFullScanEstimatedCost, map[string]interface{}{"address": mint, "scan_source": "telegraph_preflight", "rpc_calls_used": res.RPCCallsUsed})
 		washPersist(s, res)
-		f := preflightFactsFromResult(res, washNow())
-		f.ScanCostUnits = s.config.HeliusFullScanEstimatedCost
-		preflightCache.Lock()
-		preflightCache.facts[mint] = f
-		if len(preflightCache.facts) > 5000 {
-			for k, v := range preflightCache.facts {
-				if washNow().Sub(v.ScannedAt) > washFreshScanMaxAge {
-					delete(preflightCache.facts, k)
-				}
-			}
-		}
-		preflightCache.Unlock()
+		f := rememberPreflightFacts(mint, res, washNow(), s.config.HeliusFullScanEstimatedCost)
 		st := washGlobal
 		st.mu.Lock()
 		st.init()
@@ -316,7 +351,20 @@ func preflightFactsFromResult(res *scanner.TokenResult, at time.Time) preflightF
 		}
 	}
 	readRawIntel(&f, res.RawOnchainData["launch_intelligence"], res.RawOnchainData["security_intelligence"])
+	readDeployerIntel(&f, res.RawOnchainData["deployer_intelligence"])
 	return f
+}
+
+func readDeployerIntel(f *preflightFacts, raw interface{}) {
+	// Fresh scans carry a typed History; stored JSON carries a map.
+	var d struct {
+		Address string                  `json:"address"`
+		History scanner.DeployerHistory `json:"history"`
+	}
+	b, err := json.Marshal(raw)
+	if err == nil && json.Unmarshal(b, &d) == nil {
+		f.DeployerWallet, f.DeployerHistory = d.Address, d.History
+	}
 }
 
 func readRawIntel(f *preflightFacts, launch, security interface{}) {
@@ -349,9 +397,10 @@ func latestStoredPreflightFacts(cfg config.Config, mint string) (*preflightFacts
 		ScannedAt    string                   `json:"scanned_at"`
 		Launch       interface{}              `json:"launch"`
 		Security     interface{}              `json:"security"`
+		Deployer     interface{}              `json:"deployer"`
 	}
 	q := url.Values{}
-	q.Set("select", "authority_status,tax_analysis,lp_lock_status,holder_analysis,is_honeypot,liquidity_usd,pool_address,dex_id,volume_24h,buy_count_24h,sell_count_24h,scanned_at,launch:raw_onchain_data->launch_intelligence,security:raw_onchain_data->security_intelligence")
+	q.Set("select", "authority_status,tax_analysis,lp_lock_status,holder_analysis,is_honeypot,liquidity_usd,pool_address,dex_id,volume_24h,buy_count_24h,sell_count_24h,scanned_at,launch:raw_onchain_data->launch_intelligence,security:raw_onchain_data->security_intelligence,deployer:raw_onchain_data->deployer_intelligence")
 	q.Set("address", "eq."+mint)
 	q.Set("order", "scanned_at.desc")
 	q.Set("limit", "1")
@@ -386,6 +435,7 @@ func latestStoredPreflightFacts(cfg config.Config, mint string) (*preflightFacts
 		f.Sells24h = *row.Sells24h
 	}
 	readRawIntel(f, row.Launch, row.Security)
+	readDeployerIntel(f, row.Deployer)
 	return f, nil
 }
 
@@ -678,4 +728,3 @@ func BuildPreflightResponse(mint string, f preflightFacts, wash map[string]inter
 		"method":     fmt.Sprintf("REJECT if any hard on-chain rule fires (live mint or freeze authority outside the stablecoin/wSOL allowlist, Token-2022 transfer fee ≥%d bps, non-transferable, default-frozen, permanent delegate or paused, sell-simulation hidden tax ≥%.0f%%, or ≥%.0f%% of LP unlocked with one holder ≥%.0f%%). Else REVIEW if any soft rule fires (wash_trading or likely_wash_trading, top holder ≥%.0f%% or top 10 ≥%.0f%%, pair under %.0f h, liquidity under $%.0f, smaller transfer fee or hidden tax, transfer hook, pausable, LP ≥%.0f%% unlocked, no scan). Else HOLD. An inconclusive wash check never changes the verdict.", preflightRejectTransferFeeBps, preflightRejectHiddenTaxPct, preflightRejectLPUnlockedPct, preflightRejectLPSingleHolderPct, preflightReviewTop1HolderPct, preflightReviewTop10HolderPct, preflightReviewMinAgeHours, preflightReviewMinLiquidityUSD, preflightReviewLPUnlockedPct),
 	}
 }
-

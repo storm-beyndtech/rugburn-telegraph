@@ -977,4 +977,3 @@ func FetchWashWalletActivity(ctx context.Context, cfg config.Config, wallet, sub
 	}
 	return WashWalletActivity{}, lastErr
 }
-

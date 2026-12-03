@@ -1,0 +1,115 @@
+# DRAFT ONLY. TT must assign a new id before hosting/registering.
+# Dispatcher settings mirrored from the supplied live wash YAML.
+# Never update registration 6149.
+version: "1"
+kind: miner
+# id: <TT assigns; deliberately omitted, not guessed from 202614>
+slug: rugburn-fraud-detection
+protocol: generic
+name: Rugburn Token Fraud Risk (Solana)
+description: >
+  Deterministic fraud-risk verdict and 0-1 risk index for a Solana SPL or
+  Token-2022 mint. Covers mint/freeze controls, Token-2022 extensions, sell
+  simulation, LP locks, holder concentration, wash patterns, deployer history
+  and first-funder tracing, including funding paths relevant to stolen-fund
+  tracing where recorded on-chain evidence is available.
+  Does not identify who controls a wallet or assert a legal finding.
+  REJECT maps to HIGH, two independent reject rules to LIKELY_FRAUD,
+  REVIEW to ELEVATED, HOLD to LOW. Never emits FRAUD or LEGITIMATE.
+  No usable on-chain control scan returns INCONCLUSIVE and null risk_score.
+  Exact allowlisted JitoSOL/mSOL mints treat mint/freeze authority as expected:
+  LOW when no other risk rule fires, otherwise INCONCLUSIVE with preserved
+  signals and null score, never a flagged verdict. Rules version fraud-v1.1.
+  risk_score=min(1,0.05+0.30*n_reject+0.10*n_review), clamped by verdict:
+  LOW <=0.30, ELEVATED 0.30..0.69, HIGH/LIKELY_FRAUD >=0.70,
+  rounded to six decimals. This is not a calibrated fraud probability.
+  Answers cache for 30 minutes. Budget exhaustion serves a prior answer
+  marked stale or INCONCLUSIVE. Fresh-scan and mint-validation budget:
+  telegraph_fraud, 3000 units/day, 60 computed answers/day per process;
+  wash sub-answers share the existing telegraph_wash cache, budget and cap.
+  Signals are observed, derived or hypothesis. Solana mints only;
+  other subjects, including verified wallet accounts, return 400.
+base_url: https://rugburn-worker.fly.dev
+auth:
+  type: bearer
+errors:
+  message_path: message
+  code_path: error
+rate_limit_per_sec: 2
+# Dispatcher TTL; worker computation cache remains 30 minutes, as on wash.
+cache_ttl_sec: 60
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+docs:
+  website: https://rugburn.io
+limitations:
+  - code: MAX_PARAM_VALUE
+    message: Solana mint only, base58, 32 to 44 characters; wallet assessment is not supported.
+    param: subject
+    property: length
+    value_num: 44
+    operator: lte
+  - code: RATE_LIMIT
+    message: 2 requests per second per API key.
+    property: rate
+    value_num: 2
+    window_seconds: 1
+# min_price_usdc=10000 is registration metadata ($0.01), not an ID.
+# Registration gate: verify the evaluator accepts null risk_score.
+input_schema:
+  type: object
+  properties:
+    subject:
+      type: string
+      description: Solana SPL or Token-2022 mint address, not a wallet or symbol.
+  required: [subject]
+output_schema:
+  type: object
+  required: [subject, verdict, risk_score, signals, summary]
+  properties:
+    subject: {type: string}
+    chain: {type: string, enum: [solana]}
+    verdict:
+      type: string
+      enum: [LOW, ELEVATED, HIGH, LIKELY_FRAUD, INCONCLUSIVE]
+    risk_score:
+      type: [number, "null"]
+      minimum: 0
+      maximum: 1
+      description: Deterministic risk index, not a probability; null on INCONCLUSIVE.
+    signals:
+      type: array
+      description: Observed, derived or hypothesis evidence; stored cluster classifications do not prove theft.
+    summary: {type: string}
+    inconclusive_reason: {type: string}
+    as_of: {type: string}
+endpoints:
+  - path: /fraud
+    external_path: /telegraph/fraud
+    method: GET
+    intents: [FRAUD_DETECTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: subject
+            type: string
+            intents: ["*"]
+            description: Solana token mint, base58 32-44 characters
+semantics:
+  signal_mapping:
+    label_field: verdict
+    reason_field: summary
+  supported_intents: [FRAUD_DETECTION_GENERAL]
+intent_mapping:
+  FRAUD_DETECTION_GENERAL:
+    endpoint: /fraud
+    input:
+      subject:
+        from: subject
+        how: The Solana token mint exactly as given, base58.
+    output:
+      subject: {path: subject}
+      verdict: {path: verdict}
+      risk_score: {path: risk_score, unit: fraction}
+      signals: {path: "signals[]"}
+      summary: {path: summary}

@@ -1,0 +1,53 @@
+{
+ "status": 200,
+ "ms": 9310,
+ "body": {
+  "miner_id": "6260",
+  "miner_name": "Rugburn Token Fraud Risk (Solana)",
+  "endpoint": "/fraud",
+  "result": {
+   "subject": "Cm4jZ64kZLWUShpaG6aJfMSqPDQr56vxQQ8eGtPzpump",
+   "verdict": "ELEVATED",
+   "risk_score": 0.3,
+   "signals": [
+    "very_new_token",
+    "low_liquidity",
+    "authorities_renounced",
+    "lp_locked_or_burned",
+    "wash_check_clear"
+   ],
+   "summary": "ELEVATED (risk index 0.300000): very_new_token, low_liquidity. Solana on-chain evidence only; no claim about who controls any wallet."
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "subject": "ok",
+   "verdict": "ok",
+   "risk_score": "ok",
+   "signals": "ok",
+   "summary": "ok"
+  },
+  "input": {
+   "subject": "Cm4jZ64kZLWUShpaG6aJfMSqPDQr56vxQQ8eGtPzpump"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 419,
+  "timestamp": "2026-12-03T15:59:31.810388736Z",
+  "reasoning": "Intent: miner rugburn-fraud-detection given by the caller\nMiner: The user is asking for a fraud detection assessment on a Solana token mint. The Rugburn Token Fraud Risk (Solana) miner has an endpoint '/fraud' that serves the FRAUD_DETECTION_GENERAL intent and accepts a 'subject' parameter which is described as a Solana token mint. The provided subject parameter matches this requirement.",
+  "intent": "FRAUD_DETECTION_GENERAL",
+  "intent_version": 1,
+  "signal_hash": "0xaa6bb5af83cd6ca57dcf7cfe8e6a4e7275af3fa36f3d4a0bd730e4f253e37757"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "32xbzTGyHAxyWgSYbV8kwuRSDx9JaRkxQedbEheYA3hYKykiLyaKZLLxQxqN2wFMF1fkejgLWFGdq9KME4eZBYHP",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweGU1NDNmMjUxNjQ0MzhjMTQ5MjhkYmQ0ZGU4MDMzNDFmOTczYzczMGRjMGMwZTA3MzA3NjJjMDk3NjI2ZmQ5YzYiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjI2MCIsImludGVudCI6IkZSQVVEX0RFVEVDVElPTl9HRU5FUkFMIiwiYW1vdW50X3V1c2RjIjoiMTAwMDAiLCJlcG9jaF9pZCI6MCwic2V0dGxlbWVudCI6Im9uY2hhaW4iLCJjaGFpbiI6InNvbGFuYTpFdFdUUkFCWmFZcTZpTWZlWUtvdVJ1MTY2VlUyeHFhMSIsInR4X2hhc2giOiIzMnhielRHeUhBeHlXZ1NZYlY4a3d1UlNEeDlKYVJreFFlZGJFaGVZQTNoWUt5a2lMeWFLWkxMeFF4cU4yd0ZNRjFma2VqZ0xXRkdkcTlLTUU0ZVpCWUhQIiwidGltZXN0YW1wIjoxNzk2MzEzNTc2fQ=="
+ }
+}

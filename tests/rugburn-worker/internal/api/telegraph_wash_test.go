@@ -105,7 +105,7 @@ func installWashStubs(t *testing.T, st *washStubs) {
 	}
 	washBudgetAllowed = func(config.Config, int) (bool, string) { return true, "allowed" }
 	washRecordUsage = func(config.Config, string, int, map[string]interface{}) {}
-	washLogUsage = func(config.Config, *washDevKey, *http.Request, int, time.Duration, string) {}
+	washLogUsage = func(config.Config, *washDevKey, *http.Request, int, time.Duration, string, int) {}
 	washPersist = func(*Server, *scanner.TokenResult) {}
 	washPollPeriod = 5 * time.Millisecond
 	t.Cleanup(func() {
@@ -118,7 +118,7 @@ func installWashStubs(t *testing.T, st *washStubs) {
 		washClustersFromFacts, washResolveFunder, washPersistFacts, washSOLUSD, washWalletActivity = oldClusters, oldResolve, oldPersistFacts, oldSOLUSD, oldWalletActivity
 		washBudgetAllowed = old[6].(func(config.Config, int) (bool, string))
 		washRecordUsage = old[7].(func(config.Config, string, int, map[string]interface{}))
-		washLogUsage = old[8].(func(config.Config, *washDevKey, *http.Request, int, time.Duration, string))
+		washLogUsage = old[8].(func(config.Config, *washDevKey, *http.Request, int, time.Duration, string, int))
 		washPersist = old[9].(func(*Server, *scanner.TokenResult))
 		washPollPeriod = old[10].(time.Duration)
 		washLoadAnswer = old[11].(func(config.Config, string) (map[string]interface{}, time.Time, error))
@@ -547,3 +547,111 @@ func TestTelegraphWashSkipsActivityChecksWhenOrganic(t *testing.T) {
 	}
 }
 
+func waitLoggedUnits(t *testing.T, ch <-chan int) int {
+	t.Helper()
+	select {
+	case u := <-ch:
+		return u
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for usage log")
+		return 0
+	}
+}
+
+func TestUsageCostUnits(t *testing.T) {
+	if usageCostUnits(nil) != 0 {
+		t.Fatal("nil")
+	}
+	if usageCostUnits(map[string]interface{}{"cached": true, "cost_units": 50, "cost": map[string]interface{}{"budget_units": 50}}) != 0 {
+		t.Fatal("cached")
+	}
+	if usageCostUnits(map[string]interface{}{"stale": true, "cost": map[string]interface{}{"budget_units": 150}}) != 0 {
+		t.Fatal("stale")
+	}
+	if usageCostUnits(map[string]interface{}{"cost_units": 63}) != 63 {
+		t.Fatal("fraud/preflight cost_units")
+	}
+	if usageCostUnits(map[string]interface{}{"cost": map[string]interface{}{"budget_units": 150}}) != 150 {
+		t.Fatal("wash budget_units")
+	}
+	if usageCostUnits(map[string]interface{}{"cost": map[string]interface{}{"budget_units": 150.0}}) != 150 {
+		t.Fatal("budget_units float64")
+	}
+	if usageCostUnits(map[string]interface{}{"verdict": "inconclusive"}) != 0 {
+		t.Fatal("no cost field")
+	}
+}
+
+func TestLogDeveloperAPIUsageForRecordsCostUnits(t *testing.T) {
+	var got []int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/api_usage_events" {
+			t.Errorf("path %s", r.URL.Path)
+		}
+		var row map[string]interface{}
+		if err := json.NewDecoder(r.Body).Decode(&row); err != nil {
+			t.Error(err)
+			return
+		}
+		got = append(got, int(row["cost_units"].(float64)))
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer srv.Close()
+	cfg := config.Config{SupabaseURL: srv.URL, SupabaseServiceRole: "test-role"}
+	uid := "user-1"
+	key := &washDevKey{ID: "key-1", UserID: &uid}
+	req := httptest.NewRequest(http.MethodGet, "/telegraph/wash?subject=x", nil)
+	logDeveloperAPIUsageFor(cfg, "/telegraph/wash", key, req, 200, 12*time.Millisecond, "", 150)
+	logDeveloperAPIUsageFor(cfg, "/telegraph/fraud", key, req, 200, time.Millisecond, "", 0)
+	logDeveloperAPIUsageFor(cfg, "/telegraph/wash", key, req, 400, time.Millisecond, "unsupported_subject", 0)
+	if len(got) != 3 || got[0] != 150 || got[1] != 0 || got[2] != 0 {
+		t.Fatalf("posted cost_units %v", got)
+	}
+}
+
+func TestTelegraphWashUsageLogsActualUnitsThenZeroWhenCached(t *testing.T) {
+	swaps, clusters := washClusterSwaps()
+	st := &washStubs{swaps: swaps, clusters: clusters, stored: &washScanContext{Source: "stored_scan", PoolAddress: "Pool1", ScannedAt: time.Now().Add(-2 * time.Minute)}}
+	installWashStubs(t, st)
+	logged := make(chan int, 4)
+	washLogUsage = func(_ config.Config, _ *washDevKey, _ *http.Request, _ int, _ time.Duration, _ string, units int) {
+		logged <- units
+	}
+	rec, body := doWash(t, &Server{}, http.MethodGet, washTestMint, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	cost, _ := body["cost"].(map[string]interface{})
+	want, ok := asCostUnits(cost["budget_units"])
+	if !ok || want <= 0 {
+		t.Fatalf("fresh answer should report budget_units, got %v", body["cost"])
+	}
+	if u := waitLoggedUnits(t, logged); u != want {
+		t.Fatalf("fresh usage %d, want %d", u, want)
+	}
+	rec, body = doWash(t, &Server{}, http.MethodGet, washTestMint, true)
+	if rec.Code != http.StatusOK || body["cached"] != true {
+		t.Fatalf("expected cached: %s", rec.Body.String())
+	}
+	if u := waitLoggedUnits(t, logged); u != 0 {
+		t.Fatalf("cached usage %d, want 0", u)
+	}
+}
+
+func TestTelegraphWashUsageLogsZeroBeforeProviderCall(t *testing.T) {
+	installWashStubs(t, &washStubs{})
+	logged := make(chan int, 2)
+	washLogUsage = func(_ config.Config, _ *washDevKey, _ *http.Request, status int, _ time.Duration, code string, units int) {
+		if status != http.StatusBadRequest || code != "unsupported_subject" {
+			t.Errorf("status=%d code=%s", status, code)
+		}
+		logged <- units
+	}
+	rec, _ := doWash(t, &Server{}, http.MethodGet, "0xabc", true)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if u := waitLoggedUnits(t, logged); u != 0 {
+		t.Fatalf("error usage %d, want 0", u)
+	}
+}

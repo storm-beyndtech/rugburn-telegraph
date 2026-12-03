@@ -1,0 +1,40 @@
+{
+ "status": 200,
+ "ms": 5367,
+ "body": {
+  "miner_id": "6301",
+  "miner_name": "Paydate Treasury Intelligence",
+  "endpoint": "/liquidity",
+  "result": {
+   "liquidity_usd": 30957.04
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "liquidity_usd": "ok"
+  },
+  "input": {
+   "pool": "DTa2dU78o4giffvDbNBavcQcBto9a5roAwiY5d8USDuo",
+   "chain": "solana"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 1128,
+  "timestamp": "2026-12-03T16:00:55.208950067Z",
+  "reasoning": "Intent: miner paydate-solana-pool-depth given by the caller\nMiner: The user is asking for the liquidity depth of a Solana DEX pool, which directly matches the LIQUIDITY_DEPTH_VERIFY_GENERAL intent. The Paydate Treasury Intelligence miner has an endpoint at /liquidity that serves this intent and accepts the 'pool' and 'chain' parameters. The provided parameters from the <PARAMS> tag are used directly to construct the request.",
+  "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+  "intent_version": 2,
+  "signal_hash": "0xfd99c5f8436c9fedbf631a41bd84fcc421917a47f1e7606b04558be2c6e6854f"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "2An1MzdxA1eR1JyDDbUBjmacv1rhddZ1Wd1SfQk2GCULudScdb8whD6Rio6YJoUwFrXFP8Aaw6WmD3bVK38GPjJD",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweDlkNDRjYzA2YjZjY2VlY2NlNTBiMDFiZmI2MmJhNmZhYmYzY2VkMzdjZGMzZTg5MTE2YTM5ZDAwMjlkYzEzMDgiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjMwMSIsImludGVudCI6IkxJUVVJRElUWV9ERVBUSF9WRVJJRllfR0VORVJBTCIsImFtb3VudF91dXNkYyI6IjEwMDAwIiwiZXBvY2hfaWQiOjAsInNldHRsZW1lbnQiOiJvbmNoYWluIiwiY2hhaW4iOiJzb2xhbmE6RXRXVFJBQlphWXE2aU1mZVlLb3VSdTE2NlZVMnhxYTEiLCJ0eF9oYXNoIjoiMkFuMU16ZHhBMWVSMUp5RERiVUJqbWFjdjFyaGRkWjFXZDFTZlFrMkdDVUx1ZFNjZGI4d2hENlJpbzZZSm9Vd0ZyWEZQOEFhdzZXbUQzYlZLMzhHUGpKRCIsInRpbWVzdGFtcCI6MTc5NjMxMzY1NX0="
+ }
+}

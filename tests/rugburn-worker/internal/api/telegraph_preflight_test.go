@@ -230,7 +230,7 @@ func installPreflightStubs(t *testing.T, st *washStubs) {
 	installWashStubs(t, st)
 	oldLatest, oldWash, oldLog := preflightLatestFacts, preflightWash, preflightLogUsage
 	preflightLatestFacts = func(config.Config, string) (*preflightFacts, error) { return nil, nil }
-	preflightLogUsage = func(config.Config, *washDevKey, *http.Request, int, time.Duration, string) {}
+	preflightLogUsage = func(config.Config, *washDevKey, *http.Request, int, time.Duration, string, int) {}
 	preflightCache.Lock()
 	preflightCache.facts = map[string]preflightFacts{}
 	preflightCache.Unlock()
@@ -322,3 +322,40 @@ func TestTelegraphPreflightAuthAndSubject(t *testing.T) {
 	}
 }
 
+func TestTelegraphPreflightUsageLogsActualUnitsThenZeroWhenCached(t *testing.T) {
+	st := &washStubs{
+		swaps:  washCleanSwaps(),
+		stored: &washScanContext{Source: "stored_scan", PoolAddress: "Pool1", ScannedAt: time.Now().Add(-2 * time.Minute)},
+	}
+	installPreflightStubs(t, st)
+	// A stored scan under 15 min is reused (0 scan units). The first wash
+	// computation is fresh and must be logged; a repeat is memory/cached and 0.
+	preflightLatestFacts = func(config.Config, string) (*preflightFacts, error) {
+		f := cleanFacts()
+		f.Source, f.ScanCostUnits, f.ScannedAt = "stored_scan", 0, time.Now().Add(-2*time.Minute)
+		return &f, nil
+	}
+	logged := make(chan int, 4)
+	preflightLogUsage = func(_ config.Config, _ *washDevKey, _ *http.Request, _ int, _ time.Duration, _ string, units int) {
+		logged <- units
+	}
+	srv := &Server{config: config.Config{HeliusFullScanEstimatedCost: 12, HeliusBehaviorIndexCostUnits: 50}}
+	rec, body := doPreflight(t, srv, http.MethodGet, pfToken, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	want, ok := asCostUnits(body["cost_units"])
+	if !ok || want <= 0 {
+		t.Fatalf("fresh preflight should log wash units, got cost_units=%v body=%v", body["cost_units"], body)
+	}
+	if u := waitLoggedUnits(t, logged); u != want {
+		t.Fatalf("fresh usage %d, want %d", u, want)
+	}
+	rec, body = doPreflight(t, srv, http.MethodGet, pfToken, true)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("repeat status %d", rec.Code)
+	}
+	if u := waitLoggedUnits(t, logged); u != 0 {
+		t.Fatalf("cached usage %d, want 0 (body cost_units=%v)", u, body["cost_units"])
+	}
+}

@@ -1,13 +1,21 @@
-# Rugburn Telegraph wash-trading miner
+# Rugburn Telegraph miners
 
-This is the focused showcase repository for Rugburn's Telegraph miner, `rugburn-wash-trading` (registration ID 6149). The miner is registered and serves `WASH_TRADING_DETECTION_GENERAL` on Solana through Telegraph.
+This is the focused showcase repository for Rugburn's Telegraph miners on Solana:
 
-The source snapshot was copied from Rugburn `main` at commit `1b5807924f0c33355bb252c437ae75db5282627f`:
+- `rugburn-wash-trading` (6149) serves `WASH_TRADING_DETECTION_GENERAL`.
+- `rugburn-fraud-detection` (6260) serves `FRAUD_DETECTION_GENERAL`.
+
+**[What's new (3 Dec 2026)](WHATS-NEW.md):** the fraud miner, fixes #34 and #35, and paid use cases #56 and #55 run through Telegraph on devnet.
+
+The source snapshot was copied from Rugburn `main` at commit `8104ba1c89c0b3a321831775441caea020d28163`:
 
 - `source/rugburn-worker/internal/api/telegraph_wash.go` — authenticated Telegraph endpoint, scan reuse, sample orchestration, response and cost reporting.
 - `source/rugburn-worker/internal/scanner/wash.go` — swap extraction, paging, pricing, first-funder enrichment and round-trip matching.
+- `source/rugburn-worker/internal/api/telegraph_fraud.go`: fraud risk endpoint (6260).
 - `source/rugburn-worker/internal/api/telegraph_preflight.go` — the related HOLD / REVIEW / REJECT preflight endpoint.
 - `tests/` — corresponding worker tests copied from the same commit.
+- `miner/miner.fraud.v1.yaml`: fraud miner config.
+- `use-cases/`: paid runs through Telegraph on devnet for #56 and #55, with flows, reports, raw responses and receipts.
 
 These files are an inspectable snapshot of code integrated into Rugburn's Go worker. This draft is not a standalone server and its tests require the full worker module and its other internal packages. The live miner is tested through Telegraph; no Rugburn service credentials are needed by testers.
 

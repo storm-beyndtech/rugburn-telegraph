@@ -1,0 +1,40 @@
+{
+ "status": 200,
+ "ms": 4504,
+ "body": {
+  "miner_id": "6301",
+  "miner_name": "Paydate Treasury Intelligence",
+  "endpoint": "/liquidity",
+  "result": {
+   "liquidity_usd": 77021.48
+  },
+  "result_shape": "intent",
+  "format_version": 3,
+  "field_status": {
+   "liquidity_usd": "ok"
+  },
+  "input": {
+   "pool": "43gS1ZQJAFQYhnJcunkWrKxENaDgQYaPm1aCVTKBRC5R",
+   "chain": "solana"
+  },
+  "input_schema_version": 3,
+  "cost_usd": 0.01,
+  "duration_ms": 337,
+  "timestamp": "2026-12-03T16:00:59.714685821Z",
+  "reasoning": "Intent: miner paydate-solana-pool-depth given by the caller\nMiner: The user is asking for the liquidity depth of a Solana DEX pool, which directly matches the LIQUIDITY_DEPTH_VERIFY_GENERAL intent. The provided configuration has an endpoint '/liquidity' that serves this intent and requires 'pool' and 'chain' parameters. The parameters provided in the <PARAMS> tag, 'pool' and 'chain', are used directly to construct the request.",
+  "intent": "LIQUIDITY_DEPTH_VERIFY_GENERAL",
+  "intent_version": 2,
+  "signal_hash": "0x9b81125f7a4dba8411279c360cfc7982d6a278b35028309bb752b64c06edbfd9"
+ },
+ "settlement": {
+  "success": true,
+  "payer": "ZwfNhtaefy5tFbT426fj7jv3j73ThY1KunB4Sy2vHXJ",
+  "transaction": "2FcZfsFUh6waJnHxGQkD4QBkHvcwqphM6KBCfPcUVzKUuPoHycZ6AxRcf8AigCMUJ1wkE1QJEKfs4pDRbSnjUmja",
+  "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+ },
+ "headers": {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "x-telegraph-receipt": "eyJyZWNlaXB0X2hhc2giOiIweDVjNjliNzU3ZmJhZDE2ZGI0NDdhZTkwNjMxYWY4NTE1MjI4MTRhZmMxZDIyZTU2NzJkOWQ1NGUyZTQxNDVjMWEiLCJyYWlsIjoieDQwMiIsInBheWVyIjoiWndmTmh0YWVmeTV0RmJUNDI2Zmo3anYzajczVGhZMUt1bkI0U3kydkhYSiIsIm1pbmVyIjoiNjMwMSIsImludGVudCI6IkxJUVVJRElUWV9ERVBUSF9WRVJJRllfR0VORVJBTCIsImFtb3VudF91dXNkYyI6IjEwMDAwIiwiZXBvY2hfaWQiOjAsInNldHRsZW1lbnQiOiJvbmNoYWluIiwiY2hhaW4iOiJzb2xhbmE6RXRXVFJBQlphWXE2aU1mZVlLb3VSdTE2NlZVMnhxYTEiLCJ0eF9oYXNoIjoiMkZjWmZzRlVoNndhSm5IeEdRa0Q0UUJrSHZjd3FwaE02S0JDZlBjVVZ6S1V1UG9IeWNaNkF4UmNmOEFpZ0NNVUoxd2tFMVFKRUtmczRwRFJiU25qVW1qYSIsInRpbWVzdGFtcCI6MTc5NjMxMzY1OX0="
+ }
+}
